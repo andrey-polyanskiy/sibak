@@ -1,0 +1,216 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        {# ЛЕВАЯ КОЛОНКА - Регистрация #}
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Регистрация</h4>
+                </div>
+                <div class="card-body">
+                    {{ form_start(regForm, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate', 'id': 'regForm'}}) }}
+                        <div class="mb-3">
+                            {{ form_label(regForm.name, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(regForm.name, {'attr': {'class': 'form-control', 'onblur': 'validateName(this)'}}) }}
+                            <div class="invalid-feedback" id="nameError"></div>
+                            {{ form_errors(regForm.name) }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form_label(regForm.email, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(regForm.email, {'attr': {'class': 'form-control', 'onblur': 'validateEmail(this)'}}) }}
+                            <div class="invalid-feedback" id="emailError"></div>
+                            {{ form_errors(regForm.email) }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form_label(regForm.phone, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(regForm.phone, {'attr': {'class': 'form-control', 'onblur': 'validatePhone(this)'}}) }}
+                            <div class="invalid-feedback" id="phoneError"></div>
+                            {{ form_errors(regForm.phone) }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form_errors(regForm.plainPassword) }}
+                            <div class="invalid-feedback" id="passwordError"></div>
+                        </div>
+                        
+                        {{ form_rest(regForm) }}
+                        <button type="submit" class="btn btn-primary w-100">Зарегистрироваться</button>
+                    {{ form_end(regForm) }}
+                </div>
+            </div>
+            
+            <div id="usersList" class="mt-3">
+                {% for user in users %}
+                    <div class="alert alert-success">{{ user.name }} - {{ user.email }} - {{ user.phone }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        {# ПРАВАЯ КОЛОНКА - Обратная связь #}
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">Обратная связь</h4>
+                </div>
+                <div class="card-body">
+                    {{ form_start(feedbackForm, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate', 'id': 'feedbackForm'}}) }}
+                        <div class="mb-3">
+                            {{ form_label(feedbackForm.email, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(feedbackForm.email, {'attr': {'class': 'form-control'}}) }}
+                            {{ form_errors(feedbackForm.email) }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_label(feedbackForm.message, null, {'label_attr': {'class': 'form-label'}}) }}
+                            {{ form_widget(feedbackForm.message, {'attr': {'class': 'form-control', 'rows': 4}}) }}
+                            {{ form_errors(feedbackForm.message) }}
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Отправить</button>
+                    {{ form_end(feedbackForm) }}
+                </div>
+            </div>
+            
+            <div id="feedbacksList" class="mt-3">
+                {% for feedback in feedbacks %}
+                    {% set usr = my_feedback_email(feedback.email) %}
+                    <div class="alert alert-info">{{ usr ? usr.name : feedback.email }}: {{ feedback.message }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function validateName(input) {
+    const value = input.value.trim();
+    const errorEl = document.getElementById('nameError');
+    const isValid = value.length >= 2;
+    
+    input.classList.toggle('is-invalid', !isValid);
+    input.classList.toggle('is-valid', isValid);
+    
+    if (!isValid) {
+        errorEl.textContent = 'Имя должно содержать минимум 2 символа';
+        errorEl.style.display = 'block';
+    } else {
+        errorEl.style.display = 'none';
+    }
+    return isValid;
+}
+
+function validateEmail(input) {
+    const value = input.value.trim();
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const errorEl = document.getElementById('emailError');
+    const isValid = regex.test(value);
+    
+    input.classList.toggle('is-invalid', !isValid);
+    input.classList.toggle('is-valid', isValid);
+    
+    if (!isValid && value) {
+        errorEl.textContent = 'Введите корректный email адрес';
+        errorEl.style.display = 'block';
+    } else {
+        errorEl.style.display = 'none';
+    }
+    return isValid;
+}
+
+function validatePhone(input) {
+    const value = input.value.trim();
+    const regex = /^[+]?[0-9\s\-\(\)]{10,20}$/;
+    const errorEl = document.getElementById('phoneError');
+    const isValid = regex.test(value);
+    
+    input.classList.toggle('is-invalid', !isValid);
+    input.classList.toggle('is-valid', isValid);
+    
+    if (!isValid && value) {
+        errorEl.textContent = 'Введите корректный номер телефона (минимум 10 символов)';
+        errorEl.style.display = 'block';
+    } else {
+        errorEl.style.display = 'none';
+    }
+    return isValid;
+}
+
+function validatePasswordMatch() {
+    const pass1 = document.querySelector('input[name="regForm[plainPassword][first]"]').value;
+    const pass2 = document.querySelector('input[name="regForm[plainPassword][second]"]').value;
+    const errorEl = document.getElementById('passwordError');
+    const isValid = pass1 === pass2 && pass1.length >= 6;
+    
+    const passInputs = document.querySelectorAll('input[name^="regForm[plainPassword]"]');
+    passInputs.forEach(input => {
+        input.classList.toggle('is-invalid', !isValid);
+        input.classList.toggle('is-valid', isValid);
+    });
+    
+    if (!isValid && (pass1 || pass2)) {
+        errorEl.textContent = pass1.length < 6 ? 'Пароль минимум 6 символов' : 'Пароли не совпадают';
+        errorEl.style.display = 'block';
+    } else {
+        errorEl.style.display = 'none';
+    }
+    return isValid;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[name^="regForm[plainPassword]"]').forEach(input => {
+        input.addEventListener('input', validatePasswordMatch);
+    });
+    
+    document.getElementById('regForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const fields = this.querySelectorAll('.form-control');
+        let allValid = true;
+        
+        fields.forEach(field => {
+            if (field.classList.contains('is-invalid')) {
+                allValid = false;
+            }
+        });
+        
+        if (!allValid) {
+            alert('Исправьте все ошибки в форме!');
+            return;
+        }
+        
+        const formData = new FormData(this);
+        try {
+            const response = await fetch('{{ path('register') }}', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (data.success) {
+                document.getElementById('usersList').insertAdjacentHTML('afterbegin', 
+                    `<div class="alert alert-success">${data.user.name} - ${data.user.email} - ${data.user.phone}</div>`);
+                this.reset();
+            } else {
+                alert('Backend ошибки: ' + data.errors);
+            }
+        } catch (error) {
+            alert('Ошибка: ' + error.message);
+        }
+    });
+    
+    document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        try {
+            const response = await fetch('{{ path('feedback') }}', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (data.success) {
+                document.getElementById('feedbacksList').insertAdjacentHTML('afterbegin', 
+                    `<div class="alert alert-info">${data.feedback.name}: ${data.feedback.message}</div>`);
+                this.reset();
+            }
+        } catch (error) {
+            alert('Ошибка: ' + error.message);
+        }
+    });
+});
+</script>
+{% endblock %}
